@@ -11,19 +11,7 @@ GRADLE_SHA256 = "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed7
 
 
 def patch_wrapper(root: Path) -> None:
-    # Older without-editors Android trees omit :libshared from settings even
-    # though appmanager depends on it. Link the sibling app_manager module.
-    settings = root / "app_manager_from_libs" / "settings.gradle.kts"
-    if settings.exists():
-        settings_text = settings.read_text(encoding="utf-8", errors="replace")
-        if 'project(":libshared")' not in settings_text:
-            settings_text += (
-                "\ninclude(\":libshared\")\n"
-                "project(\":libshared\").projectDir = File(settingsDir, \"../app_manager/libshared\")\n"
-            )
-            settings.write_text(settings_text, encoding="utf-8")
-
-    wrapper = root / "app_manager_from_libs" / "gradle" / "wrapper" / "gradle-wrapper.properties"
+    wrapper = root / "app_manager" / "gradle" / "wrapper" / "gradle-wrapper.properties"
     if not wrapper.exists():
         print(f"Gradle wrapper not found: {wrapper}")
         return

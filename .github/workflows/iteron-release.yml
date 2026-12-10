@@ -292,10 +292,10 @@ jobs:
 
       - name: Build unsigned/debug Android APKs
         shell: bash
-        working-directory: android/app_manager_from_libs
+        working-directory: android/app_manager
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug
+          ./gradlew -PwithEditors=false assembleDebug
 
       - name: Collect Android APKs
         shell: bash
