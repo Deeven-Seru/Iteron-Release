@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import json
 import re
+import shutil
 import sys
 
 GRADLE_VERSION = "8.13"
@@ -178,6 +179,50 @@ def ensure_android_resources(root: Path) -> None:
                 updated = updated.replace(old, new)
             if updated != current:
                 xml_path.write_text(updated, encoding="utf-8")
+
+    # Rename known OnlyOffice Kotlin source files; source/class references have
+    # already been rebranded, but Kotlin retains source-file names in DEX.
+    app_manager_root = root / "app_manager"
+    for original_name, replacement_name in {
+        "OnlyOfficeCloudFragment.kt": "IteronCloudFragment.kt",
+        "OnlyOfficeCloudView.kt": "IteronCloudView.kt",
+        "OnlyOfficeCloudPresenter.kt": "IteronCloudPresenter.kt",
+    }.items():
+        for original in app_manager_root.rglob(original_name):
+            target = original.with_name(replacement_name)
+            if target.exists():
+                original.unlink()
+            else:
+                original.rename(target)
+
+    # Replace original OnlyOffice-branded sample documents with clean generated
+    # Iteron samples. If replacements are unavailable, at least remove OnlyOffice
+    # from asset names; CI in this release repository supplies replacements.
+    samples = appmanager / "src" / "main" / "assets" / "samples"
+    sample_map = {
+        "ONLYOFFICE Sample Document.docx": "Iteron Sample Document.docx",
+        "ONLYOFFICE Sample Presentation.pptx": "Iteron Sample Presentation.pptx",
+        "ONLYOFFICE Sample Spreadsheet.xlsx": "Iteron Sample Spreadsheet.xlsx",
+        "ONLYOFFICE Sample PDF Form.pdf": "Iteron Sample PDF Form.pdf",
+    }
+    replacement_roots = [
+        root.parent / "iteron-release-repo" / "assets" / "iteron" / "samples",
+        root.parent / "iteron-clean" / "assets" / "iteron" / "samples",
+    ]
+    replacement_dir = next((path for path in replacement_roots if path.is_dir()), None)
+    if samples.is_dir():
+        for original_name, replacement_name in sample_map.items():
+            original = samples / original_name
+            target = samples / replacement_name
+            replacement = replacement_dir / replacement_name if replacement_dir else None
+            if replacement is not None and replacement.exists():
+                if original.exists():
+                    original.unlink()
+                shutil.copyfile(replacement, target)
+            elif original.exists() and not target.exists():
+                original.rename(target)
+            elif original.exists() and target.exists():
+                original.unlink()
 
 
 def patch_wrapper(root: Path) -> None:
