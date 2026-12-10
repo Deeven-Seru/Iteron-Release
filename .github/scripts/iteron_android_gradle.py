@@ -52,6 +52,17 @@ def ensure_dummy_auth_strings(root: Path) -> None:
         return
     target = values_dir / "auth_strings.xml"
     if target.exists():
+        current = target.read_text(encoding="utf-8", errors="replace")
+        additions = []
+        if 'name="account_type"' not in current:
+            additions.append('    <string name="account_type">Iteron</string>')
+        if additions:
+            insertion = "\n".join(additions)
+            if "</resources>" in current:
+                current = current.replace("</resources>", insertion + "\n</resources>")
+            else:
+                current += insertion
+            target.write_text(current, encoding="utf-8")
         return
     target.write_text(
         """<?xml version="1.0" encoding="utf-8"?>
@@ -61,15 +72,90 @@ def ensure_dummy_auth_strings(root: Path) -> None:
     <string name="facebook_secret">dummy-iteron-experimental</string>
     <string name="facebook_host">authorize</string>
     <string name="facebook_id_sheme">fb123456789012</string>
+    <string name="account_type">Iteron</string>
 </resources>
 """,
         encoding="utf-8",
     )
 
 
+ITERON_VECTOR_XML = """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+  <path android:pathData="M17,13H31V17H17Z" android:fillColor="#30E7C0" />
+  <path android:pathData="M17,31H31V35H17Z" android:fillColor="#30E7C0" />
+  <path android:pathData="M22,13H26V35H22Z" android:fillColor="#30E7C0" />
+</vector>
+"""
+
+
+def ensure_android_resources(root: Path) -> None:
+    """Rename/replace known OnlyOffice resource names after source rebranding."""
+    appmanager = root / "app_manager" / "appmanager"
+    app_res = appmanager / "src" / "main" / "res"
+    toolkit_res = root / "toolkit" / "libtoolkit" / "src" / "main" / "res"
+    if not app_res.is_dir():
+        return
+
+    # Original OnlyOffice storage icon -> generated Iteron resource.
+    drawable = app_res / "drawable"
+    original_storage = drawable / "ic_storage_onlyoffice.xml"
+    storage_target = drawable / "ic_storage_iteron.xml"
+    if original_storage.exists() and original_storage != storage_target:
+        original_storage.unlink()
+    storage_target.write_text(ITERON_VECTOR_XML, encoding="utf-8")
+
+    # Original logo -> lower-case Android resource name required by AAPT.
+    logo_target = drawable / "iteron_logo.xml"
+    for original_name in ["only_office_logo.xml", "onlyoffice_logo.xml", "OnlyOffice_logo.xml", "ONLYOFFICE_logo.xml"]:
+        original = drawable / original_name
+        if original.exists() and original != logo_target:
+            original.unlink()
+    logo_target.write_text(ITERON_VECTOR_XML, encoding="utf-8")
+
+    # Launcher drawable references a text logo in original OnlyOffice resources.
+    for original_name in ["image_onlyoffice_text.xml", "image_OnlyOffice_text.xml", "image_ONLYOFFICE_text.xml"]:
+        original = toolkit_res / "drawable" / original_name
+        if original.exists():
+            original.unlink()
+    for night_original_name in ["image_onlyoffice_text.xml", "image_OnlyOffice_text.xml", "image_ONLYOFFICE_text.xml"]:
+        original = toolkit_res / "drawable-night" / night_original_name
+        if original.exists():
+            original.unlink()
+    image_target = toolkit_res / "drawable" / "image_iteron_text.xml"
+    image_target.parent.mkdir(parents=True, exist_ok=True)
+    image_target.write_text(ITERON_VECTOR_XML, encoding="utf-8")
+    night_target = toolkit_res / "drawable-night" / "image_iteron_text.xml"
+    night_target.parent.mkdir(parents=True, exist_ok=True)
+    night_target.write_text(ITERON_VECTOR_XML, encoding="utf-8")
+
+    replacements = {
+        "@drawable/Iteron_logo": "@drawable/iteron_logo",
+        "@drawable/only_office_logo": "@drawable/iteron_logo",
+        "@drawable/onlyoffice_logo": "@drawable/iteron_logo",
+        "@drawable/image_onlyoffice_text": "@drawable/image_iteron_text",
+        "@drawable/ic_storage_onlyoffice": "@drawable/ic_storage_iteron",
+    }
+    xml_roots = [app_res, toolkit_res]
+    for xml_root in xml_roots:
+        if not xml_root.exists():
+            continue
+        for xml_path in xml_root.rglob("*.xml"):
+            current = xml_path.read_text(encoding="utf-8", errors="replace")
+            updated = current
+            for old, new in replacements.items():
+                updated = updated.replace(old, new)
+            if updated != current:
+                xml_path.write_text(updated, encoding="utf-8")
+
+
 def patch_wrapper(root: Path) -> None:
     ensure_dummy_google_services(root)
     ensure_dummy_auth_strings(root)
+    ensure_android_resources(root)
     wrapper = root / "app_manager" / "gradle" / "wrapper" / "gradle-wrapper.properties"
     if not wrapper.exists():
         print(f"Gradle wrapper not found: {wrapper}")
