@@ -45,8 +45,31 @@ def ensure_dummy_google_services(root: Path) -> None:
     target.write_text(json.dumps(config, indent=2), encoding="utf-8")
 
 
+def ensure_dummy_auth_strings(root: Path) -> None:
+    """Create non-secret auth strings needed by AndroidManifest resource links."""
+    values_dir = root / "toolkit" / "libtoolkit" / "src" / "main" / "res" / "values"
+    if not values_dir.is_dir():
+        return
+    target = values_dir / "auth_strings.xml"
+    if target.exists():
+        return
+    target.write_text(
+        """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Non-secret placeholders for unsigned experimental builds; login disabled. -->
+    <string name="facebook_id">123456789012</string>
+    <string name="facebook_secret">dummy-iteron-experimental</string>
+    <string name="facebook_host">authorize</string>
+    <string name="facebook_id_sheme">fb123456789012</string>
+</resources>
+""",
+        encoding="utf-8",
+    )
+
+
 def patch_wrapper(root: Path) -> None:
     ensure_dummy_google_services(root)
+    ensure_dummy_auth_strings(root)
     wrapper = root / "app_manager" / "gradle" / "wrapper" / "gradle-wrapper.properties"
     if not wrapper.exists():
         print(f"Gradle wrapper not found: {wrapper}")
