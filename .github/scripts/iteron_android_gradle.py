@@ -56,6 +56,8 @@ def ensure_dummy_auth_strings(root: Path) -> None:
         additions = []
         if 'name="account_type"' not in current:
             additions.append('    <string name="account_type">Iteron</string>')
+        if 'name="account_auth_type"' not in current:
+            additions.append('    <string name="account_auth_type">Iteron</string>')
         if additions:
             insertion = "\n".join(additions)
             if "</resources>" in current:
@@ -73,6 +75,7 @@ def ensure_dummy_auth_strings(root: Path) -> None:
     <string name="facebook_host">authorize</string>
     <string name="facebook_id_sheme">fb123456789012</string>
     <string name="account_type">Iteron</string>
+    <string name="account_auth_type">Iteron</string>
 </resources>
 """,
         encoding="utf-8",
