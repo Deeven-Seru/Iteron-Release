@@ -95,6 +95,31 @@ ITERON_VECTOR_XML = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 
+def ensure_libsnapshot(root: Path) -> None:
+    """Link OnlyOffice snapshot Kotlin module without enabling editor modules."""
+    settings = root / "app_manager" / "settings.gradle.kts"
+    if settings.exists():
+        current = settings.read_text(encoding="utf-8", errors="replace")
+        if 'project(":libsnapshot")' not in current:
+            current += (
+                "\ninclude(\":libsnapshot\")\n"
+                "project(\":libsnapshot\").projectDir = File(settingsDir, \"../libsnapshot\")\n"
+            )
+            settings.write_text(current, encoding="utf-8")
+
+    appmanager = root / "app_manager" / "appmanager" / "build.gradle.kts"
+    if appmanager.exists():
+        current = appmanager.read_text(encoding="utf-8", errors="replace")
+        dependency = 'implementation(project(":libsnapshot"))'
+        if dependency not in current:
+            anchor = 'implementation(project(":libtoolkit"))'
+            if anchor in current:
+                current = current.replace(anchor, anchor + "\n    " + dependency)
+            else:
+                current += "\ndependencies {\n    " + dependency + "\n}\n"
+            appmanager.write_text(current, encoding="utf-8")
+
+
 def ensure_android_resources(root: Path) -> None:
     """Rename/replace known OnlyOffice resource names after source rebranding."""
     appmanager = root / "app_manager" / "appmanager"
@@ -158,6 +183,7 @@ def ensure_android_resources(root: Path) -> None:
 def patch_wrapper(root: Path) -> None:
     ensure_dummy_google_services(root)
     ensure_dummy_auth_strings(root)
+    ensure_libsnapshot(root)
     ensure_android_resources(root)
     wrapper = root / "app_manager" / "gradle" / "wrapper" / "gradle-wrapper.properties"
     if not wrapper.exists():
