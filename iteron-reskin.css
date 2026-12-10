@@ -1,0 +1,20 @@
+/* Iteron reskin: safe additive overrides for ONLYOFFICE-derived UI. */
+:root {
+  --iteron-navy: #09111c;
+  --iteron-panel: #122636;
+  --iteron-teal: #2ee2bf;
+  --iteron-blue: #5b8cff;
+  --iteron-amber: #ffbe5c;
+  --iteron-text: #e8f3f5;
+}
+
+/* Avoid replacing original legal notices; only refresh common accent chrome. */
+body.iteron, body.iteron * { scrollbar-color: var(--iteron-teal) var(--iteron-navy); }
+body.iteron { background: var(--iteron-navy); color: var(--iteron-text); }
+body.iteron a { accent-color: var(--iteron-teal); }
+body.iteron button, body.iteron .btn, body.iteron .button {
+  border-color: var(--iteron-teal);
+}
+body.iteron .app-header, body.iteron .toolbar, body.iteron .asc-toolbar {
+  background-color: var(--iteron-panel);
+}
