@@ -106,7 +106,7 @@ jobs:
         env:
           ITERON_ICON_SOURCE: ${{ github.workspace }}/iteron-release-repo/assets/iteron/iteron-icon-1024.png
         run: |
-          python ../iteron-release-repo/.github/scripts/iteron_rebrand_workspace.py "${{ github.workspace }}"
+          python -m pip install Pillow
           python ./configure.py `
             --update 1 `
             --module desktop `
@@ -118,6 +118,7 @@ jobs:
             --branding-url "${{ env.ITERON_REPO_URL }}" `
             --siteUrl "${{ env.ITERON_REPO_URL }}" `
             --vs-version 2015
+          python ../iteron-release-repo/.github/scripts/fetch_iteron_build_tools_repositories.py
           python ../iteron-release-repo/.github/scripts/iteron_rebrand_workspace.py "${{ github.workspace }}"
           python ../iteron-release-repo/.github/scripts/prepare_iteron_build_tools.py .
 
@@ -199,6 +200,7 @@ jobs:
           CODESIGNING_IDENTITY: ""
           ITERON_ICON_SOURCE: ${{ github.workspace }}/iteron-release-repo/assets/iteron/iteron-icon-1024.png
         run: |
+          python -m pip install Pillow
           python ./configure.py \
             --update 1 \
             --module desktop \
@@ -209,6 +211,7 @@ jobs:
             --branding-name iteron \
             --branding-url "${{ env.ITERON_REPO_URL }}" \
             --siteUrl "${{ env.ITERON_REPO_URL }}"
+          python ../iteron-release-repo/.github/scripts/fetch_iteron_build_tools_repositories.py
           python ../iteron-release-repo/.github/scripts/iteron_rebrand_workspace.py "${{ github.workspace }}"
           python ../iteron-release-repo/.github/scripts/prepare_iteron_build_tools.py .
           python ../iteron-release-repo/.github/scripts/patch_iteron_macos_unsigned.py "${{ github.workspace }}"
@@ -282,6 +285,10 @@ jobs:
           python3 "$REPO_SCRIPTS/iteron_rebrand.py" "$GITHUB_WORKSPACE/android"
           python3 "$REPO_SCRIPTS/iteron_android_icons.py" "$GITHUB_WORKSPACE/android"
           python3 "$REPO_SCRIPTS/iteron_icons.py" "$GITHUB_WORKSPACE/android" || true
+
+      - name: Prepare supported Gradle wrapper
+        shell: bash
+        run: python3 "$GITHUB_WORKSPACE/iteron-release-repo/.github/scripts/iteron_android_gradle.py" "$GITHUB_WORKSPACE/android"
 
       - name: Build unsigned/debug Android APKs
         shell: bash
